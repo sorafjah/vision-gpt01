@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ビジョントレーニング</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <style>
+    :root{
+      --bg:#0f172a;
+      --panel:#111827;
+      --text:#e5e7eb;
+      --muted:#94a3b8;
+      --accent:#22d3ee;
+      --accent2:#a78bfa;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --warn:#f59e0b;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color: transparent;}
+    html,body{height:100%;}
+    body{
+      margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Meiryo", "MS PGothic", sans-serif;
+      background:radial-gradient(1200px 800px at 80% -10%, #1e293b 0%, var(--bg) 60%);
+      color:var(--text);
+    }
+    .app{display:grid; grid-template-rows: auto 1fr auto; min-height:100dvh;}
+    header{
+      display:flex; gap:.75rem; align-items:center; justify-content:space-between; padding: .75rem .9rem; position:sticky; top:0; backdrop-filter:saturate(140%) blur(8px); background:linear-gradient(180deg, rgba(17,24,39,.85), rgba(17,24,39,.55)); border-bottom:1px solid #1f2937;
+    }
+    .brand{display:flex; align-items:center; gap:.6rem; font-weight:800; letter-spacing:.02em;}
+    .brand .dot{width:10px; height:10px; border-radius:50%; background:conic-gradient(from 0deg, var(--accent), var(--accent2)); box-shadow:0 0 12px var(--accent)}
+    .modes{display:flex; flex-wrap:wrap; gap:.5rem;}
+    button{cursor:pointer; border:0; border-radius:14px; font-weight:700;}
+    .chip{padding:.6rem .9rem; background:#0b1220; color:var(--text); border:1px solid #1f2a44;}
+    .chip.active{outline:2px solid var(--accent); background:#0b1728}
+    .primary{padding:.8rem 1rem; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#0a0f1c;}
+    .ghost{padding:.7rem 1rem; background:transparent; color:var(--muted); border:1px solid #28344d}
+
+    main{display:grid; grid-template-columns: 320px 1fr; gap:1rem; padding:1rem;}
+    @media (max-width: 900px){ main{grid-template-columns: 1fr;}}
+
+    .panel{background:rgba(15,23,42,.6); border:1px solid #1f2937; border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,.25);}
+    .sidebar{padding:1rem; display:flex; flex-direction:column; gap:1rem}
+    .group{border:1px solid #243041; padding:.9rem; border-radius:16px; background:rgba(2,6,23,.4)}
+    .group h3{margin:.2rem 0 .7rem; font-size:1.05rem; color:#d1d5db}
+    label{display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin:.3rem 0; font-size:.95rem; color:#cbd5e1}
+    input[type="range"]{width:55%}
+    input[type="checkbox"]{transform: scale(1.2)}
+    .stat{display:flex; gap:.75rem; flex-wrap:wrap}
+    .pill{padding:.35rem .6rem; border-radius:999px; background:#0b1220; border:1px solid #1f2a44; color:#cbd5e1; font-weight:700; font-variant-numeric: tabular-nums}
+
+    .stage{position:relative; min-height:480px; height:calc(100dvh - 210px); overflow:hidden}
+    .stage .hud{position:absolute; top:.75rem; left:.75rem; display:flex; gap:.5rem; flex-wrap:wrap}
+    .stage .hud .pill{background:rgba(2,6,23,.75)}
+    .canvas{position:absolute; inset:0; border-radius:20px; overflow:hidden}
+    .fixation{position:absolute; top:50%; left:50%; width:10px; height:10px; border-radius:50%; background:#e5e7eb; box-shadow:0 0 0 2px #0b1220, 0 0 0 6px rgba(226,232,240,.15); transform:translate(-50%, -50%)}
+    .target{position:absolute; width:48px; height:48px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff 0%, #e2e8f0 10%, #38bdf8 60%, #0369a1 100%); box-shadow:0 8px 24px rgba(56,189,248,.35); display:grid; place-items:center; user-select:none; touch-action:none}
+    .target span{font-weight:900; color:#0a0f1c; text-shadow:0 0 10px rgba(255,255,255,.5)}
+
+    .footer{padding:.6rem 1rem; display:flex; gap:.6rem; align-items:center; justify-content:space-between}
+    .hint{color:var(--muted); font-size:.95rem}
+
+    .cta{display:flex; gap:.5rem; flex-wrap:wrap}
+
+    .banner{padding:.6rem .9rem; border-radius:14px; background:rgba(34,211,238,.1); border:1px solid rgba(34,211,238,.25)}
+    .banner strong{color:var(--accent)}
+
+    .big{font-size:1.35rem}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand"><div class="dot"></div><div>ビジョントレーニング</div></div>
+      <div class="modes" role="tablist" aria-label="トレーニングモード">
+        <button class="chip active" data-mode="react">反応速度</button>
+        <button class="chip" data-mode="saccade">サッカード</button>
+        <button class="chip" data-mode="pursuit">追従</button>
+        <button class="chip" data-mode="periphery">周辺視野</button>
+      </div>
+      <div class="cta">
+        <button id="btnStart" class="primary big">▶ 開始</button>
+        <button id="btnStop" class="ghost">停止/リセット</button>
+      </div>
+    </header>
+
+    <main>
+      <aside class="sidebar panel" aria-label="設定">
+        <div class="group">
+          <h3>セッション</h3>
+          <label>試行回数 <input id="trials" type="range" min="3" max="40" step="1" value="10"><span id="trialsVal" class="pill">10</span></label>
+          <label>ターゲットサイズ(px) <input id="size" type="range" min="28" max="140" step="1" value="56"><span id="sizeVal" class="pill">56</span></label>
+          <label>速度(追従) <input id="speed" type="range" min="1" max="8" step="1" value="3"><span id="speedVal" class="pill">3</span></label>
+          <label>待ち時間(反応) <input id="wait" type="range" min="300" max="2500" step="50" value="1200"><span id="waitVal" class="pill">1200ms</span></label>
+          <label>音を鳴らす <input id="sound" type="checkbox" checked></label>
+          <div class="banner" style="margin-top:.7rem">ヒント: iPad の<span class="pill">ホーム画面に追加</span>で全画面利用できます。</div>
+        </div>
+        <div class="group">
+          <h3>結果</h3>
+          <div class="stat">
+            <div class="pill" id="stat1">平均 - ms</div>
+            <div class="pill" id="stat2">ベスト - ms</div>
+            <div class="pill" id="stat3">完了 0/0</div>
+          </div>
+        </div>
+        <div class="group">
+          <h3>説明</h3>
+          <ul style="margin:.3rem 0 .2rem; padding-left:1.1rem; line-height:1.6">
+            <li><strong>反応速度</strong>: 円が<em style="color:var(--good)">緑</em>になったら即タップ（目と手の反応）。</li>
+            <li><strong>サッカード</strong>: ランダムに現れるターゲットを素早くタップ（視線ジャンプ）。</li>
+            <li><strong>追従</strong>: 動くターゲットに指を乗せ続ける（滑らかな追従）。</li>
+            <li><strong>周辺視野</strong>: 中央の点を見たまま、端で光る方向ボタンをタップ。</li>
+          </ul>
+        </div>
+      </aside>
+
+      <section class="panel stage" aria-live="polite">
+        <div class="hud">
+          <div class="pill" id="hudMode">反応速度</div>
+          <div class="pill" id="hudTrial">0/0</div>
+          <div class="pill" id="hudMsg">未開始</div>
+        </div>
+        <div id="canvas" class="canvas" aria-label="トレーニング領域"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="hint">💡 学習用です。医療目的ではありません。疲れたら休憩しましょう。</div>
+      <div style="display:flex; gap:.4rem; align-items:center">
+        <button id="btnFull" class="ghost">全画面</button>
+        <button id="btnSave" class="ghost">結果保存</button>
+        <button id="btnLoad" class="ghost">読み込み</button>
+        <button id="btnExport" class="ghost">CSVエクスポート</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+  const $ = (s, el=document)=> el.querySelector(s);
+  const $$ = (s, el=document)=> [...el.querySelectorAll(s)];
+
+  function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+  function rand(min, max){ return Math.random() * (max-min) + min; }
+  function randInt(min, max){ return Math.floor(rand(min, max+1)); }
+
+  let audioCtx = null;
+  function beep(freq=660, dur=0.08, type='sine', vol=0.2){
+    if(!$('#sound').checked) return;
+    if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; } }
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = vol;
+    o.connect(g); g.connect(audioCtx.destination); o.start();
+    setTimeout(()=>{ o.stop(); }, dur*1000);
+  }
+
+  const state = {
+    mode: 'react',
+    trials: 10,
+    trial: 0,
+    results: [],
+    running: false,
+    size: 56,
+    speed: 3,
+    wait: 1200,
+    timer: null,
+    rAF: 0,
+  };
+
+  const canvas = $('#canvas');
+  const hudMode = $('#hudMode');
+  const hudTrial = $('#hudTrial');
+  const hudMsg = $('#hudMsg');
+
+  function syncSliders(){
+    $('#trialsVal').textContent = state.trials;
+    $('#sizeVal').textContent = state.size;
+    $('#speedVal').textContent = state.speed;
+    $('#waitVal').textContent = state.wait + 'ms';
+  }
+
+  $('#trials').addEventListener('input', e=>{ state.trials = +e.target.value; syncSliders(); updateHUD(); });
+  $('#size').addEventListener('input', e=>{ state.size = +e.target.value; syncSliders(); });
+  $('#speed').addEventListener('input', e=>{ state.speed = +e.target.value; syncSliders(); });
+  $('#wait').addEventListener('input', e=>{ state.wait = +e.target.value; syncSliders(); });
+
+  $$('.chip').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      $$('.chip').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      hudMode.textContent = btn.textContent;
+      reset();
+    });
+  });
+
+  $('#btnStart').addEventListener('click', start);
+  $('#btnStop').addEventListener('click', reset);
+  $('#btnFull').addEventListener('click', ()=>{
+    const el = document.documentElement; if(el.requestFullscreen) el.requestFullscreen();
+  });
+  $('#btnSave').addEventListener('click', ()=>{
+    const key = 'visionTrainer_'+state.mode;
+    localStorage.setItem(key, JSON.stringify({date: new Date().toISOString(), results: state.results}));
+    toast('保存しました');
+  });
+  $('#btnLoad').addEventListener('click', ()=>{
+    const key = 'visionTrainer_'+state.mode;
+    const data = JSON.parse(localStorage.getItem(key)||'null');
+    if(data){ state.results = data.results||[]; calcStats(); toast('読み込みました'); }
+    else toast('保存データがありません');
+  });
+  $('#btnExport').addEventListener('click', ()=>{
+    const rows = [['mode','trial','ms','hit','extra']];
+    state.results.forEach((r,i)=> rows.push([state.mode, i+1, r.t??'', r.hit??'', r.extra??'']));
+    const csv = rows.map(r=> r.join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `vision_${state.mode}_${Date.now()}.csv`; a.click();
+  });
+
+  function updateHUD(){
+    hudTrial.textContent = `${state.trial}/${state.trials}`;
+  }
+
+  function toast(text){
+    const t = document.createElement('div');
+    t.textContent = text; t.className = 'pill';
+    Object.assign(t.style,{position:'fixed', bottom:'16px', left:'50%', transform:'translateX(-50%)', background:'rgba(2,6,23,.9)', padding:'10px 14px', zIndex:9999});
+    document.body.appendChild(t); setTimeout(()=> t.remove(), 1400);
+  }
+
+  function clearCanvas(){
+    cancelAnimationFrame(state.rAF); state.rAF = 0;
+    clearTimeout(state.timer); state.timer = null;
+    canvas.innerHTML = '';
+  }
+
+  function reset(){
+    state.running = false; state.trial = 0; state.results = []; clearCanvas();
+    updateHUD(); hudMsg.textContent = '未開始'; calcStats();
+    if(state.mode === 'periphery'){
+      const f = document.createElement('div'); f.className = 'fixation'; canvas.appendChild(f);
+      const ctrls = document.createElement('div'); ctrls.style.position='absolute'; ctrls.style.inset='0';
+      const mkBtn = (txt, pos)=>{
+        const b = document.createElement('button'); b.className='chip'; b.textContent = txt; b.style.position='absolute'; b.style.fontSize='1.2rem'; b.style.padding='1rem 1.2rem'; b.style.opacity=.9;
+        const {w,h} = getStageSize();
+        const off=24;
+        const map = {left:[off, h/2], right:[w-off, h/2], top:[w/2, off], bottom:[w/2, h-off]};
+        const [x,y]=map[pos]; b.style.left=(x-60)+'px'; b.style.top=(y-28)+'px';
+        b.dataset.dir = pos; ctrls.appendChild(b); return b;
+      };
+      ['left','right','top','bottom'].forEach(d=> mkBtn('◀▶▲▼'.split('')[['left','right','top','bottom'].indexOf(d)]||'', d));
+      canvas.appendChild(ctrls);
+    }
+  }
+
+  function calcStats(){
+    const times = state.results.filter(r=> r.t!=null).map(r=> r.t);
+    const avg = times.length? Math.round(times.reduce((a,b)=>a+b,0)/times.length) : '-';
+    const best = times.length? Math.min(...times) : '-';
+    $('#stat1').textContent = `平均 ${avg} ms`;
+    $('#stat2').textContent = `ベスト ${best} ms`;
+    $('#stat3').textContent = `完了 ${state.results.length}/${state.trials}`;
+  }
+
+  function getStageSize(){
+    const rect = canvas.getBoundingClientRect();
+    return {w: rect.width, h: rect.height};
+  }
+
+  function start(){
+    if(state.running) return; state.running = true; state.results = []; state.trial = 0; clearCanvas(); updateHUD();
+    beep(880, .05, 'triangle', .12);
+    if(state.mode==='react') runReact();
+    if(state.mode==='saccade') runSaccade();
+    if(state.mode==='pursuit') runPursuit();
+    if(state.mode==='periphery') runPeriphery();
+  }
+
+  function runReact(){
+    const circle = document.createElement('div'); circle.className='target'; circle.style.width=circle.style.height=state.size+'px';
+    center(circle); canvas.appendChild(circle); circle.setAttribute('aria-label','反応ターゲット');
+    let ready=false, t0=0;
+    hudMsg.textContent = '赤→緑になったらタップ';
+    circle.style.background = 'radial-gradient(circle at 35% 30%, #fff 0%, #fecaca 10%, #f87171 60%, #7f1d1d 100%)';
+
+    function nextTrial(){
+      if(state.trial>=state.trials){ finish(); return; }
+      state.trial++; updateHUD(); ready=false;
+      circle.style.background = 'radial-gradient(circle at 35% 30%, #fff 0%, #fecaca 10%, #f87171 60%, #7f1d1d 100%)';
+      hudMsg.textContent = '待機…';
+      const wait = state.wait + randInt(-150, 250);
+      state.timer = setTimeout(()=>{
+        ready = true; t0 = performance.now();
+        circle.style.background = 'radial-gradient(circle at 35% 30%, #fff 0%, #bbf7d0 10%, #4ade80 60%, #166534 100%)';
+        hudMsg.textContent = '今！'; beep(880,.05,'sine',.1);
+      }, wait);
+    }
+
+    circle.addEventListener('pointerdown', ()=>{
+      if(!state.running) return;
+      if(!ready){
+        hudMsg.textContent = '早すぎ！'; beep(220,.08,'sawtooth',.12);
+        state.results.push({t:null, hit:false, extra:'early'});
+      }else{
+        const dt = Math.round(performance.now()-t0);
+        state.results.push({t:dt, hit:true}); hudMsg.textContent = dt+' ms';
+        beep(660,.06,'square',.12);
+      }
+      calcStats(); nextTrial();
+    });
+
+    nextTrial();
+  }
+
+  function runSaccade(){
+    hudMsg.textContent = '出たら即タップ！';
+    const {w,h} = getStageSize();
+    function spawn(){
+      if(state.trial>=state.trials){ finish(); return; }
+      state.trial++; updateHUD();
+      const t = document.createElement('div'); t.className='target'; t.style.width=t.style.height=state.size+'px';
+      const pad = state.size+10;
+      const x = rand(pad, w-pad); const y = rand(pad, h-pad);
+      t.style.left = (x - state.size/2)+'px'; t.style.top = (y - state.size/2)+'px';
+      const t0 = performance.now();
+      t.addEventListener('pointerdown', ()=>{
+        const dt = Math.round(performance.now()-t0);
+        state.results.push({t:dt, hit:true}); hudMsg.textContent = dt+' ms';
+        t.remove(); calcStats(); beep(660,.05,'square',.12); setTimeout(spawn, 150);
+      }, {once:true});
+      canvas.appendChild(t);
+    }
+    spawn();
+  }
+
+  function runPursuit(){
+    hudMsg.textContent = 'ターゲットに触れ続けよう';
+    const t = document.createElement('div'); t.className='target'; t.style.width=t.style.height=state.size+'px'; canvas.appendChild(t);
+    let vx = (Math.random()<.5?-1:1) * (1.5 + state.speed*0.6);
+    let vy = (Math.random()<.5?-1:1) * (1.2 + state.speed*0.5);
+    let x = 120, y = 120, touching=false, score=0; state.trial=0; state.trials=1; updateHUD();
+    function step(){
+      const {w,h} = getStageSize();
+      x+=vx; y+=vy;
+      const r = state.size/2, pad=r+4;
+      if(x<pad||x>w-pad) vx*=-1;
+      if(y<pad||y>h-pad) vy*=-1;
+      t.style.left=(x-r)+'px'; t.style.top=(y-r)+'px';
+      if(touching){ score+=16; }
+      hudMsg.textContent = `スコア ${score}`;
+      state.rAF = requestAnimationFrame(step);
+    }
+    t.addEventListener('pointerdown', (e)=>{ touching=true; t.setPointerCapture(e.pointerId); t.style.boxShadow='0 0 0 4px rgba(34,197,94,.45), 0 8px 24px rgba(56,189,248,.35)'; });
+    t.addEventListener('pointerup', ()=>{ touching=false; t.style.boxShadow='0 8px 24px rgba(56,189,248,.35)'; });
+    t.addEventListener('pointercancel', ()=>{ touching=false; t.style.boxShadow='0 8px 24px rgba(56,189,248,.35)'; });
+
+    state.results = []; calcStats(); step();
+    let left = 30000; const tick = ()=>{
+      if(!state.running) return;
+      left -= 1000; if(left<=0){ state.results.push({t:score, hit:true}); calcStats(); finish(); return; }
+      state.timer = setTimeout(tick, 1000);
+    }; tick();
+  }
+
+  function runPeriphery(){
+    clearCanvas();
+    const f = document.createElement('div'); f.className = 'fixation'; canvas.appendChild(f);
+    const pad = 40; const makeFlash = (dir)=>{
+      const el = document.createElement('div'); el.style.position='absolute'; el.style.width= state.size+'px'; el.style.height= state.size+'px'; el.style.borderRadius='50%'; el.style.opacity='0'; el.style.background='radial-gradient(circle, #fff, #fde047, #a16207)';
+      const {w,h} = getStageSize(); const cx=w/2, cy=h/2; const off = Math.min(w,h)/2 - pad;
+      const pos={left:[cx-off, cy], right:[cx+off, cy], top:[cx, cy-off], bottom:[cx, cy+off]}[dir];
+      el.style.left = (pos[0]-state.size/2)+'px'; el.style.top=(pos[1]-state.size/2)+'px'; canvas.appendChild(el); return el;
+    };
+    const flashes = {left:makeFlash('left'), right:makeFlash('right'), top:makeFlash('top'), bottom:makeFlash('bottom')};
+    const ctrls = document.createElement('div'); ctrls.style.position='absolute'; ctrls.style.inset='0';
+    const mkBtn = (txt, pos)=>{
+      const b = document.createElement('button'); b.className='chip'; b.textContent = txt; b.style.position='absolute'; b.style.fontSize='1.2rem'; b.style.padding='1rem 1.2rem'; b.style.opacity=.9; b.dataset.dir=pos;
+      const {w,h} = getStageSize(); const off=24; const map = {left:[off, h/2], right:[w-off, h/2], top:[w/2, off], bottom:[w/2, h-off]};
+      const [x,y]=map[pos]; b.style.left=(x-60)+'px'; b.style.top=(y-28)+'px'; ctrls.appendChild(b);
+    };
+    mkBtn('左', 'left'); mkBtn('右','right'); mkBtn('上','top'); mkBtn('下','bottom'); canvas.appendChild(ctrls);
+
+    state.trial=0; state.results=[]; updateHUD();
+
+    let answer='';
+    function cue(){
+      if(state.trial>=state.trials){ finish(); return; }
+      state.trial++; updateHUD();
+      answer = ['left','right','top','bottom'][randInt(0,3)];
+      const el = flashes[answer];
+      el.animate([{opacity:0}, {opacity:1, offset:.2}, {opacity:0}], {duration:500, easing:'ease-out'});
+      beep(520,.05,'sine',.08);
+    }
+
+    ctrls.addEventListener('click', (e)=>{
+      const b = e.target.closest('button.chip'); if(!b) return;
+      const ok = b.dataset.dir === answer;
+      state.results.push({t: ok? 1:0, hit: ok});
+      hudMsg.textContent = ok? '◯ 正解' : '× 不正解';
+      beep(ok? 660: 260, .05, ok? 'square':'sawtooth', .12);
+      calcStats(); setTimeout(cue, 250);
+    });
+
+    cue();
+  }
+
+  function finish(){
+    state.running = false; hudMsg.textContent = '完了！';
+    calcStats();
+  }
+
+  function center(el){
+    const {w,h} = getStageSize();
+    el.style.position='absolute'; el.style.left=(w/2 - state.size/2)+'px'; el.style.top=(h/2 - state.size/2)+'px';
+  }
+
+  function init(){ syncSliders(); reset(); updateHUD(); }
+  window.addEventListener('resize', ()=>{ });
+  document.body.addEventListener('pointerdown', ()=>{ if(audioCtx && audioCtx.state==='suspended') audioCtx.resume(); }, {once:true});
+
+  init();
+  </script>
+</body>
+</html>
